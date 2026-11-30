@@ -1,0 +1,6 @@
+{
+  "name": "Listing Launch Studio AI",
+  "description": "Marketplace listing copy, social campaigns, image shot lists, launch plans, and quality audits for Etsy, Teachers Pay Teachers, and Amazon KDP digital-product sellers.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

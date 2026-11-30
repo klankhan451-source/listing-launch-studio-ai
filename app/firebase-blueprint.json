@@ -1,0 +1,317 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Creator account preferences and onboarding state isolated to the owner.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the account owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified account email address.",
+          "minLength": 3,
+          "maxLength": 256
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "brandName": {
+          "type": "string",
+          "description": "Creator shop or imprint brand name.",
+          "maxLength": 120
+        },
+        "defaultMarketplace": {
+          "type": "string",
+          "enum": ["Etsy", "TPT", "KDP"],
+          "description": "Preferred digital marketplace."
+        },
+        "tonePreference": {
+          "type": "string",
+          "description": "Preferred copywriting tone for generated assets.",
+          "maxLength": 80
+        },
+        "seededSampleData": {
+          "type": "boolean",
+          "description": "Whether initial sample products and content have been seeded."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of profile creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last profile update."
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "brandName",
+        "defaultMarketplace",
+        "tonePreference",
+        "seededSampleData",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ProductProfile": {
+      "title": "ProductProfile",
+      "description": "Digital product profile used across Listing, Social, Image, and Launch studios.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Product name.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "category": {
+          "type": "string",
+          "description": "Product category or niche.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "marketplace": {
+          "type": "string",
+          "enum": ["Etsy", "TPT", "KDP"],
+          "description": "Target marketplace."
+        },
+        "audience": {
+          "type": "string",
+          "description": "Ideal buyer audience.",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "format": {
+          "type": "string",
+          "description": "Delivery format and specs (e.g., US Letter + A4 PDF, Canva template).",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "features": {
+          "type": "string",
+          "description": "Key included pages, modules, or deliverables.",
+          "minLength": 1,
+          "maxLength": 2500
+        },
+        "price": {
+          "type": "number",
+          "description": "Target listing price in USD."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of update."
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "category",
+        "marketplace",
+        "audience",
+        "format",
+        "features",
+        "price",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ContentItem": {
+      "title": "ContentItem",
+      "description": "Saved listing copy, social campaigns, image shot lists, or quality audits.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "productId": {
+          "type": "string",
+          "description": "Associated product document ID (or empty string for standalone audits).",
+          "maxLength": 128
+        },
+        "productName": {
+          "type": "string",
+          "description": "Product name snapshot.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "marketplace": {
+          "type": "string",
+          "enum": ["Etsy", "TPT", "KDP"],
+          "description": "Marketplace context."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["listing", "social", "image_plan", "quality_check"],
+          "description": "Generated asset category."
+        },
+        "title": {
+          "type": "string",
+          "description": "Asset title.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "body": {
+          "type": "string",
+          "description": "Formatted editable text content.",
+          "minLength": 1,
+          "maxLength": 25000
+        },
+        "tags": {
+          "type": "array",
+          "description": "Bounded keyword tags (max 20)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of update."
+        }
+      },
+      "required": [
+        "userId",
+        "productId",
+        "productName",
+        "marketplace",
+        "type",
+        "title",
+        "body",
+        "tags",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LaunchTask": {
+      "title": "LaunchTask",
+      "description": "Individual checkable task in a 7-day product launch plan.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "productId": {
+          "type": "string",
+          "description": "Associated product document ID.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "productName": {
+          "type": "string",
+          "description": "Product name snapshot.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "marketplace": {
+          "type": "string",
+          "enum": ["Etsy", "TPT", "KDP"],
+          "description": "Marketplace context."
+        },
+        "day": {
+          "type": "integer",
+          "description": "Launch day number from 1 to 7."
+        },
+        "title": {
+          "type": "string",
+          "description": "Actionable task headline.",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "channel": {
+          "type": "string",
+          "description": "Channel or focus area (e.g., Pinterest, Email, Marketplace SEO).",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "description": {
+          "type": "string",
+          "description": "Detailed execution instruction.",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "completed": {
+          "type": "boolean",
+          "description": "Completion state."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of update."
+        }
+      },
+      "required": [
+        "userId",
+        "productId",
+        "productName",
+        "marketplace",
+        "day",
+        "title",
+        "channel",
+        "description",
+        "completed",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only creator profile and workspace defaults."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/ProductProfile" },
+      "description": "User-owned digital product profiles."
+    },
+    "/contentItems/{contentId}": {
+      "schema": { "$ref": "#/entities/ContentItem" },
+      "description": "User-owned saved generated content library items."
+    },
+    "/launchTasks/{taskId}": {
+      "schema": { "$ref": "#/entities/LaunchTask" },
+      "description": "User-owned 7-day launch plan tasks."
+    }
+  }
+}

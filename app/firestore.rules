@@ -1,0 +1,243 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default deny all reads and writes
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidMarketplace(val) {
+      return val is string && val in ['Etsy', 'TPT', 'KDP'];
+    }
+
+    function isValidContentType(val) {
+      return val is string && val in ['listing', 'social', 'image_plan', 'quality_check'];
+    }
+
+    function ownsReferencedProduct(productId) {
+      return (
+        exists(/databases/$(database)/documents/products/$(productId))
+        && get(/databases/$(database)/documents/products/$(productId)).data.userId == request.auth.uid
+      ) || (
+        existsAfter(/databases/$(database)/documents/products/$(productId))
+        && getAfter(/databases/$(database)/documents/products/$(productId)).data.userId == request.auth.uid
+      );
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+        'uid', 'email', 'displayName', 'brandName',
+        'defaultMarketplace', 'tonePreference', 'seededSampleData',
+        'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid', 'email', 'displayName', 'brandName',
+        'defaultMarketplace', 'tonePreference', 'seededSampleData',
+        'createdAt', 'updatedAt'
+      ])
+      && data.uid is string && data.uid == request.auth.uid && data.uid == userId
+      && data.email is string && data.email.size() >= 3 && data.email.size() <= 256
+      && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+      && data.brandName is string && data.brandName.size() <= 120
+      && isValidMarketplace(data.defaultMarketplace)
+      && data.tonePreference is string && data.tonePreference.size() <= 80
+      && data.seededSampleData is bool
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll([
+        'userId', 'name', 'category', 'marketplace',
+        'audience', 'format', 'features', 'price',
+        'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'userId', 'name', 'category', 'marketplace',
+        'audience', 'format', 'features', 'price',
+        'createdAt', 'updatedAt'
+      ])
+      && data.userId is string && data.userId == request.auth.uid
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+      && data.category is string && data.category.size() >= 1 && data.category.size() <= 100
+      && isValidMarketplace(data.marketplace)
+      && data.audience is string && data.audience.size() >= 1 && data.audience.size() <= 240
+      && data.format is string && data.format.size() >= 1 && data.format.size() <= 160
+      && data.features is string && data.features.size() >= 1 && data.features.size() <= 2500
+      && (data.price is int || data.price is float) && data.price >= 0 && data.price <= 100000
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidContentItem(data) {
+      return data.keys().hasAll([
+        'userId', 'productId', 'productName', 'marketplace',
+        'type', 'title', 'body', 'tags', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'userId', 'productId', 'productName', 'marketplace',
+        'type', 'title', 'body', 'tags', 'createdAt', 'updatedAt'
+      ])
+      && data.userId is string && data.userId == request.auth.uid
+      && data.productId is string && data.productId.size() <= 128
+      && (data.productId == '' || isValidId(data.productId))
+      && data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 160
+      && isValidMarketplace(data.marketplace)
+      && isValidContentType(data.type)
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+      && data.body is string && data.body.size() >= 1 && data.body.size() <= 25000
+      && data.tags is list && data.tags.size() <= 20
+      && (data.tags.size() == 0 || (data.tags[0] is string && data.tags[0].size() <= 60))
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidLaunchTask(data) {
+      return data.keys().hasAll([
+        'userId', 'productId', 'productName', 'marketplace',
+        'day', 'title', 'channel', 'description', 'completed',
+        'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'userId', 'productId', 'productName', 'marketplace',
+        'day', 'title', 'channel', 'description', 'completed',
+        'createdAt', 'updatedAt'
+      ])
+      && data.userId is string && data.userId == request.auth.uid
+      && data.productId is string && isValidId(data.productId)
+      && data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 160
+      && isValidMarketplace(data.marketplace)
+      && data.day is int && data.day >= 1 && data.day <= 7
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+      && data.channel is string && data.channel.size() >= 1 && data.channel.size() <= 60
+      && data.description is string && data.description.size() >= 1 && data.description.size() <= 1000
+      && data.completed is bool
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // User Profile (PII strictly isolated to owner)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'brandName', 'defaultMarketplace', 'tonePreference', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['seededSampleData', 'updatedAt'])
+        );
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+
+    // Product Profiles
+    match /products/{productId} {
+      allow get: if isValidId(productId) && isVerifiedUser() && existing().userId == request.auth.uid;
+      allow list: if isVerifiedUser() && existing().userId == request.auth.uid;
+      allow create: if isValidId(productId)
+        && isVerifiedUser()
+        && isValidProduct(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(productId)
+        && isVerifiedUser()
+        && isValidProduct(incoming())
+        && existing().userId == request.auth.uid
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'category', 'marketplace', 'audience', 'format', 'features', 'price', 'updatedAt'
+        ]);
+      allow delete: if isValidId(productId) && isVerifiedUser() && existing().userId == request.auth.uid;
+    }
+
+    // Saved Generated Content Library
+    match /contentItems/{contentId} {
+      allow get: if isValidId(contentId) && isVerifiedUser() && existing().userId == request.auth.uid;
+      allow list: if isVerifiedUser() && existing().userId == request.auth.uid;
+      allow create: if isValidId(contentId)
+        && isVerifiedUser()
+        && isValidContentItem(incoming())
+        && (incoming().productId == '' || ownsReferencedProduct(incoming().productId))
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(contentId)
+        && isVerifiedUser()
+        && isValidContentItem(incoming())
+        && existing().userId == request.auth.uid
+        && incoming().userId == existing().userId
+        && incoming().productId == existing().productId
+        && incoming().type == existing().type
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'body', 'tags', 'marketplace', 'productName', 'updatedAt'
+        ]);
+      allow delete: if isValidId(contentId) && isVerifiedUser() && existing().userId == request.auth.uid;
+    }
+
+    // 7-Day Launch Plan Tasks
+    match /launchTasks/{taskId} {
+      allow get: if isValidId(taskId) && isVerifiedUser() && existing().userId == request.auth.uid;
+      allow list: if isVerifiedUser() && existing().userId == request.auth.uid;
+      allow create: if isValidId(taskId)
+        && isVerifiedUser()
+        && isValidLaunchTask(incoming())
+        && ownsReferencedProduct(incoming().productId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(taskId)
+        && isVerifiedUser()
+        && isValidLaunchTask(incoming())
+        && existing().userId == request.auth.uid
+        && incoming().userId == existing().userId
+        && incoming().productId == existing().productId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['day', 'title', 'channel', 'description', 'completed', 'updatedAt'])
+        );
+      allow delete: if isValidId(taskId) && isVerifiedUser() && existing().userId == request.auth.uid;
+    }
+  }
+}
