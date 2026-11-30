@@ -1,0 +1,1 @@
+if('serviceWorker' in navigator) {window.addEventListener('load', () => {navigator.serviceWorker.register('/listing-launch-studio-ai/sw.js', { scope: '/listing-launch-studio-ai/' })})}
