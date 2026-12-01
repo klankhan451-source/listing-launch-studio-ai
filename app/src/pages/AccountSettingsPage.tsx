@@ -286,7 +286,7 @@ export const AccountSettingsPage: React.FC = () => {
     )}
           {licenseMessage && (
       <p className="text-xs font-medium text-emerald-700">{licenseMessage}</p>
-      )}>
+      )}
           {licenseError && <p className="text-xs font-medium text-red-600">{licenseError}</p>}
         </div>
         
