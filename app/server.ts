@@ -4,6 +4,7 @@ import http from 'node:http';
 import path from 'node:path';
 import express from 'express';
 import { studioRouter } from './server/routes/studio.ts';
+import { licenseRouter } from './server/routes/license.ts';
 
 const PORT = Number(process.env.PORT || 3000);
 const isProduction = process.env.NODE_ENV === 'production';
@@ -27,6 +28,7 @@ async function startServer() {
     res.json({ ok: true, service: 'listing-launch-studio-ai' });
   });
 
+    app.use('/api/license', licenseRouter);
   app.use('/api/studio', studioRouter);
 
   app.use('/api', (_req, res) => {
