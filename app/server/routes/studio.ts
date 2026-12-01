@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import type { Response } from 'express';
+import type { NextFunction, Response } from 'express';
 import { requireAuth, rateLimitByUser, type AuthenticatedRequest } from '../auth.ts';
 import { validateProductContext, validateQualityCheckInput } from '../validation.ts';
 import {
@@ -10,11 +10,39 @@ import {
   runQualityCheck,
   formatGeminiError,
 } from '../gemini.ts';
+import { checkCanGenerate, incrementGenerations } from '../planStore.ts';
 
 export const studioRouter = Router();
 
 studioRouter.use(requireAuth);
 studioRouter.use(rateLimitByUser(30, 60_000));
+studioRouter.use(async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  if (req.method !== 'POST') {
+    next();
+    return;
+  }
+  const uid = req.authUser?.uid;
+  if (!uid) {
+    next();
+    return;
+  }
+  const gate = await checkCanGenerate(uid);
+  if (!gate.allowed) {
+    res.status(402).json({
+      error:
+          'Your free plan limit of 5 AI generations is used up. Enter a license code in Account Settings to unlock unlimited Pro access.',
+  code: 'LICENSE_REQUIRED',
+      usage: gate.usage,
+    });
+    return;
+  }
+  res.on('finish', () => {
+    if (res.statusCode === 200) {
+      void incrementGenerations(uid);
+    }
+  });
+  next();
+});
 
 function sendValidationOrApiError(res: Response, error: unknown): void {
   const message = error instanceof Error ? error.message : 'Unexpected server error.';
