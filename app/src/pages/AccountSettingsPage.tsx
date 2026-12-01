@@ -278,15 +278,15 @@ export const AccountSettingsPage: React.FC = () => {
           type="button"
           disabled={licenseBusy}
           onClick={() => void handleActivateLicense()}
-          className="inline-flex items-center justify-content-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-60 shrink-0"
+          className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-60 shrink-0"
       >
         <span>{licenseBusy ? 'Activating...' : 'Activate Pro'}</span>
     </button>
-      </div
+      </div>
     )}
           {licenseMessage && (
       <p className="text-xs font-medium text-emerald-700">{licenseMessage}</p>
-      )}
+      )}>
           {licenseError && <p className="text-xs font-medium text-red-600">{licenseError}</p>}
         </div>
         
