@@ -1,7 +1,7 @@
 import { GoogleGenAI, Type } from '@google/genai';
 import type { ValidatedProductContext, ValidatedQualityCheckInput } from './validation.ts';
 
-const MODEL_ID = 'gemini-3.1-flash-lite';
+const MODEL_ID = 'gemini-2.5-flash';
 
 function getGeminiClient(): GoogleGenAI {
   const apiKey = process.env.GEMINI_API_KEY;
