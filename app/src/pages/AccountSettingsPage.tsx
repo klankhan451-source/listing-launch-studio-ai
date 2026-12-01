@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Check, LogOut, RotateCcw, Save } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { seedInitialSampleData, updateUserProfile } from '../services/firestoreService';
+import { activateLicense, fetchLicensePlan, type LicensePlanUsage } from '../services/studioApi';
 import { PWAInstallButton } from '../components/PWAInstallButton';
 import type { Marketplace } from '../types/studio';
 
@@ -19,6 +20,44 @@ export const AccountSettingsPage: React.FC = () => {
   const [savedOk, setSavedOk] = useState(false);
   const [seeding, setSeeding] = useState(false);
   const [seedMessage, setSeedMessage] = useState<string | null>(null);
+  const [planUsage, setPlanUsage] = useState<LicensePlanUsage | null>(null);
+  const [licenseCode, setLicenseCode] = useState('');
+  const [licenseBusy, setLicenseBusy] = useState(false);
+  const [licenseMessage, setLicenseMessage] = useState<string | null>(null);
+  const [licenseError, setLicenseError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchLicensePlan()
+    .then((usage) => {
+      if (!cancelled) setPlanUsage(usage);
+    })
+    .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  
+  const handleActivateLicense = async () => {
+    const code = licenseCode.trim();
+    if (!code) {
+      setLicenseError('Please enter your license code.');
+      return;
+    }
+    setLicenseBusy(true);
+    setLicenseMessage(null);
+    setLicenseError(null);
+    try {
+      const usage = await activateLicense(code);
+      setPlanUsage(usage);
+      setLicenseMessage('Pro activated! You now have unlimited AI generations.');
+    } catch (err) {
+      setLicenseError(err instanceof Error ? err.message : 'License activation failed.');
+    } finally {
+      setLicenseBusy(false);
+    }
+  };
+      
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -214,7 +253,44 @@ export const AccountSettingsPage: React.FC = () => {
           </button>
         </div>
 
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex flex-col gap-3">
+        <div>
+            <h3 className="font-display text-base font-bold text-slate-900">Pro License</h3>
+            <p className="text-xs text-slate-600 mt-1">
+              {planUsage
+                  ? planUsage.plan === 'pro'
+                  ? 'Your account is on the Pro plan with unlimited AI generations.'
+                : `Free plan: ${planUsage.generationsUsed} of ${planUsage.generationLimit} AI generations used. Enter a license code to unlock unlimited Pro access.`
+            : 'Enter a license code to unlock unlimited Pro access.'
+              }
+            </p>
+        </div>
+          {planUsage?.plan !== 'pro' && (
+      <div className="flex flex-col sm:flex-row gap-2">
+        <input
+          type="text"
+          value={licenseCode}
+          onChange={(e) => setLicenseCode(e.target.value)}
+          placeholder="LLS-XXXXXX-XXXXXX"
+          className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono uppercase placeholder:normal-case"
+      />
+        <button
+          type="button"
+          disabled={licenseBusy}
+          onClick={() => void handleActivateLicense()}
+          className="inline-flex items-center justify-content-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-60 shrink-0"
+      >
+        <span>{licenseBusy ? 'Activating...' : 'Activate Pro'}</span>
+    </button>
+      </div
+    )}
+          {licenseMessage && (
+      <p className="text-xs font-medium text-emerald-700">{licenseMessage}</p>
+      )}
+          {licenseError && <p className="text-xs font-medium text-red-600">{licenseError}</p>}
+        </div>
+        
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h3 className="font-display text-base font-bold text-slate-900">Session</h3>
             <p className="text-xs text-slate-600 mt-0.5">
