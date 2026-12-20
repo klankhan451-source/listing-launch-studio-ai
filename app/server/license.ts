@@ -20,14 +20,14 @@ function enqueue<T>(fn: () => T): Promise<T> {
   return next;
 }
 
-function loadPool(): string[] {
+interface PoolEntry { code: string; expiresAt?: string; } function loadPool(): PoolEntry[] {
   return (process.env.LICENSE_POOL ?? '')
     .split(',')
-    .map((s) => s.trim().toUpperCase())
-    .filter(Boolean);
+    .map((s) => s.trim())
+    .filter(Boolean).map((entry) => { const at = entry.indexOf('@'); if (at === -1) return { code: entry.toUpperCase() }; return { code: entry.slice(0, at).trim().toUpperCase(), expiresAt: entry.slice(at + 1).trim() }; }).filter((entry) => entry.code.length > 0);
 }
 
-export function claimKeyValid(key: unknown): boolean {
+function isExpired(entry: PoolEntry): boolean { if (!entry.expiresAt) return false; const expiry = Date.parse(entry.expiresAt); return Number.isNaN(expiry) || expiry <= Date.now(); } export function claimKeyValid(key: unknown): boolean {
   const expected = (process.env.CLAIM_KEY ?? '').trim();
   const given = typeof key === 'string' ? key.trim() : '';
   return expected.length >= 8 && given === expected;
@@ -83,7 +83,7 @@ export async function claimCode(
       ...Object.values(state.claimedByEmail),
       ...Object.keys(state.activatedBy),
     ]);
-    const next = loadPool().find((c) => !used.has(c));
+    const next = loadPool().find((entry) => !entry.expiresAt && !used.has(entry.code))?.code;
     if (!next) {
       return { error: 'No license codes are currently available. Please contact support.' };
     }
@@ -97,9 +97,9 @@ export async function activateCode(
   uid: string,
   email: string,
   codeRaw: unknown
-): Promise<{ ok: true } | { error: string }> {
+): Promise<{ ok: true; expiresAt?: string } | { error: string }> {
   const code = typeof codeRaw === 'string' ? codeRaw.trim().toUpperCase() : '';
-  if (!code || !loadPool().includes(code)) {
+  const entry = loadPool().find((candidate) => candidate.code === code); if (!code || !entry) { return { error: 'This license code is not valid.' }; } if (isExpired(entry)) { return { error: 'This license code has expired. Please contact support.' }; } if (false) {
     return { error: 'This license code is not valid.' };
   }
   return enqueue(() => {
@@ -110,6 +110,6 @@ export async function activateCode(
     }
     state.activatedBy[code] = { uid, email, at: new Date().toISOString() };
     writeState(state);
-    return { ok: true as const };
+    return { ok: true as const, expiresAt: entry.expiresAt };
   });
 }
