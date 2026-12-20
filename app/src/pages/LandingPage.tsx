@@ -455,7 +455,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ isAuthenticated, onNav
               Listing Launch Studio AI
             </span>
             <span aria-hidden="true">·</span>
-            <span>Etsy, TPT &amp; Amazon KDP Publishing Suite</span>
+            <span>Etsy, TPT &amp; Amazon KDP Publishing Suite</span> <span aria-hidden="true">·</span> <a href="mailto:mdovkhan01@gmail.com" className="font-medium text-slate-700 hover:text-slate-900 hover:underline underline-offset-4">Support: mdovkhan01@gmail.com</a>
           </div>
           <div className="flex items-center gap-4">
             <PWAInstallButton variant="header" />
