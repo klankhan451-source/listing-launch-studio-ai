@@ -6,13 +6,13 @@ export const FREE_GENERATION_LIMIT = 5;
 export interface PlanRecord {
   generationsUsed: number;
   plan: 'free' | 'pro';
-  updatedAt: string;
+  proExpiresAt?: string; updatedAt: string;
 }
 
 export interface PlanSummary {
   generationsUsed: number;
   generationLimit: number;
-  remaining: number;
+  remaining: number; proExpiresAt?: string;
   plan: 'free' | 'pro';
 }
 
@@ -54,11 +54,11 @@ function writeStore(data: Record<string, PlanRecord>): void {
 
 function toSummary(record?: PlanRecord): PlanSummary {
   const generationsUsed = record?.generationsUsed ?? 0;
-  const plan = record?.plan ?? 'free';
+  const proExpired = record?.plan === 'pro' && !!record.proExpiresAt && Date.parse(record.proExpiresAt) <= Date.now(); const plan = proExpired ? 'free' : record?.plan ?? 'free';
   return {
     generationsUsed,
     generationLimit: FREE_GENERATION_LIMIT,
-    remaining: Math.max(0, FREE_GENERATION_LIMIT - generationsUsed),
+    remaining: Math.max(0, FREE_GENERATION_LIMIT - generationsUsed), proExpiresAt: record?.proExpiresAt,
     plan,
   };
 }
@@ -87,7 +87,7 @@ export async function incrementGenerations(uid: string): Promise<PlanSummary> {
     };
     const updated: PlanRecord = {
       generationsUsed: existing.generationsUsed + 1,
-      plan: existing.plan,
+      plan: existing.plan, proExpiresAt: existing.proExpiresAt,
       updatedAt: new Date().toISOString(),
     };
     store[uid] = updated;
@@ -96,7 +96,7 @@ export async function incrementGenerations(uid: string): Promise<PlanSummary> {
   });
 }
 
-export async function setPlanPro(uid: string): Promise<PlanSummary> {
+export async function setPlanPro(uid: string, proExpiresAt?: string): Promise<PlanSummary> {
   return enqueue(() => {
     const store = ensureStore();
     const existing = store[uid] ?? {
@@ -106,7 +106,7 @@ export async function setPlanPro(uid: string): Promise<PlanSummary> {
     };
     const updated: PlanRecord = {
       generationsUsed: existing.generationsUsed,
-      plan: 'pro',
+      plan: 'pro', proExpiresAt,
       updatedAt: new Date().toISOString(),
     };
     store[uid] = updated;
