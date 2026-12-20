@@ -36,6 +36,6 @@ licenseRouter.post('/activate', requireAuth, async (req: AuthenticatedRequest, r
     res.status(400).json({ error: result.error });
     return;
   }
-  const usage = await setPlanPro(uid);
+  const usage = await setPlanPro(uid, result.expiresAt);
   res.json({ data: { ok: true, usage } });
 });
