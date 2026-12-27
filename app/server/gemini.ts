@@ -3,8 +3,8 @@ import type { ValidatedProductContext, ValidatedQualityCheckInput } from './vali
 
 const MODEL_ID = 'gemini-3.5-flash';
 
-function getGeminiClient(): GoogleGenAI {
-  const apiKey = process.env.GEMINI_API_KEY;
+async function altGenerate(params: any) { const samba = Boolean(process.env.SAMBANOVA_API_KEY); const key = process.env.SAMBANOVA_API_KEY || process.env.OPENROUTER_API_KEY; const url = samba ? 'https://api.sambanova.ai/v1/chat/completions' : 'https://openrouter.ai/api/v1/chat/completions'; const model = samba ? (process.env.SAMBANOVA_MODEL || 'gemma-4-31B-it') : (process.env.OPENROUTER_MODEL || 'google/gemini-2.0-flash-exp:free'); const prompt = typeof params.contents === 'string' ? params.contents : JSON.stringify(params.contents); const schema = params.config?.responseSchema ? JSON.stringify(params.config.responseSchema) : ''; const r = await fetch(url, { method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model, messages: [{ role: 'system', content: String(params.config?.systemInstruction || '') + ' Return ONLY valid JSON matching this schema: ' + schema }, { role: 'user', content: prompt }], temperature: params.config?.temperature ?? 0.7, response_format: { type: 'json_object' } }) }); if (!r.ok) throw new Error(`AI provider ${r.status}`); const d: any = await r.json(); return { text: d.choices?.[0]?.message?.content || '{}' }; } function getGeminiClient(): GoogleGenAI { if (process.env.SAMBANOVA_API_KEY || process.env.OPENROUTER_API_KEY) return { models: { generateContent: altGenerate } } as any;
+  function getGeminiClient(): GoogleGenAI { if (process.env.SAMBANOVA_API_KEY || process.env.OPENROUTER_API_KEY) return { models: { generateContent: altGenerate } } as any; const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
     throw new GeminiConfigError(
       'GEMINI_API_KEY is not configured. Add your key in Settings > Secrets to run AI generation.',
